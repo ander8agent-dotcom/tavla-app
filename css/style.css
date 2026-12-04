@@ -564,3 +564,15 @@ body{
 .level-select button:first-child{ border-left:0; }
 .level-select button.on{ background:linear-gradient(160deg,#e8821e,#b9620f); color:#0e1726; font-weight:700; }
 @media (orientation:landscape) and (max-height:560px){ .level-select button{ font-size:10.5px; padding:4px 1px; } }
+
+/* Andreas 04.12.: nichts läuft mehr über */
+.off-tray .label{ flex:none; width:auto; min-width:52px; }
+.off-tray .stack{ display:flex; flex-wrap:wrap; row-gap:2px; min-width:0; padding-left:6px; }
+.panel button{ overflow-wrap:anywhere; hyphens:auto; }
+.panel{ overflow:hidden; }
+/* Handy quer: Ablage liegt ohnehin im Brett-Fach, daher im Panel weglassen; Knöpfe kompakter */
+@media (orientation:landscape) and (max-height:560px){
+  .off-heading, #offBlackTray, #offWhiteTray{ display:none; }
+  .panel button.secondary-btn{ font-size:10.5px; padding:4px 2px; }
+  .double-tag{ font-size:10.5px; }
+}
