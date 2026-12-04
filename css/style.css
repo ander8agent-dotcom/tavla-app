@@ -549,3 +549,10 @@ body{
   overscroll-behavior:none;
   -webkit-user-select:none; user-select:none;
 }
+
+/* Andreas 04.12.: kleines Logo unten */
+.brand{ display:flex; align-items:center; justify-content:center; gap:8px; margin:14px auto 0; opacity:.85; pointer-events:none; }
+.brand img{ width:28px; height:28px; box-shadow:0 1px 4px rgba(0,0,0,.5); }
+.brand span{ font-family:'Cinzel', Georgia, serif; font-weight:700; font-size:15px; letter-spacing:3px; color:#e8821e; text-transform:uppercase; }
+@media (max-width:760px) and (orientation:portrait){ .brand{ margin-top:10px; } }
+@media (orientation:landscape) and (max-height:560px){ .brand{ display:none; } }

@@ -1,6 +1,6 @@
 /* Tavla Service Worker: App offline verfügbar machen.
    Bei jeder Änderung an den App-Dateien VERSION erhöhen. */
-const VERSION = 'tavla-v1';
+const VERSION = 'tavla-v2';
 const APP_FILES = [
   './', 'index.html', 'css/style.css', 'js/engine.js', 'js/app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
