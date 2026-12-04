@@ -305,10 +305,9 @@ function checkWin(){
   gameOver = true;
   renderAll();
   renderScore();
-  const name = winner==='white' ? 'Du' : 'Der Computer';
   log((winner==='white' ? 'Du gewinnst' : 'Computer gewinnt') + label + '!');
   document.getElementById('winTitle').textContent = winner==='white' ? 'Du hast gewonnen!' : 'Der Computer gewinnt';
-  document.getElementById('winText').textContent = name + ' spielt alle 15 Steine raus' + label + '.';
+  document.getElementById('winText').textContent = (winner==='white' ? 'Du spielst' : 'Der Computer spielt') + ' alle 15 Steine raus' + label + '.';
   document.getElementById('winOverlay').classList.add('show');
   return true;
 }
