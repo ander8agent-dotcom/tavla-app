@@ -85,3 +85,30 @@ test('Es müssen so viele Würfel wie möglich gespielt werden', () => {
   const r = E.computeLegalNextMoves(s,'white',[6,5]);
   assert.strictEqual(r.maxUsed, 2);
 });
+
+test('Jede Spielstärke wählt einen regelgerechten Zug mit allen Würfeln', () => {
+  const s = E.createInitialState();
+  const legal = E.enumerateTurns(s, 'black', [6,5]).map(t => JSON.stringify(t.movesSeq));
+  for (const level of E.AI_LEVELS){
+    const t = E.chooseAiTurn(s, 'black', [6,5], level);
+    assert.ok(t, level);
+    assert.strictEqual(t.diceUsedCount, 2, level);
+    assert.ok(legal.includes(JSON.stringify(t.movesSeq)), level);
+  }
+});
+
+test('KI gibt null zurück, wenn kein Zug möglich ist', () => {
+  const s = emptyState();
+  s.bar.black = 1; s.board[1] = {owner:'black', count:14};
+  for (let p=1;p<=6;p++) if (p!==1) s.board[p] = {owner:'white', count:2};
+  s.board[1] = {owner:'white', count:2}; s.board[20] = {owner:'black', count:14};
+  for (const level of E.AI_LEVELS) assert.strictEqual(E.chooseAiTurn(s, 'black', [3,4], level), null);
+});
+
+test('Stark spielt den Siegzug, wenn er möglich ist', () => {
+  const s = emptyState();
+  s.off.black = 13; s.board[24] = {owner:'black', count:1}; s.board[23] = {owner:'black', count:1};
+  s.board[10] = {owner:'white', count:15};
+  const t = E.chooseAiTurn(s, 'black', [1,2], 'stark');
+  assert.strictEqual(t.finalState.off.black, 15);
+});
