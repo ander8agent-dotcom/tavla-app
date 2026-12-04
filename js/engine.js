@@ -172,5 +172,126 @@ function evaluate(state, player){
 }
 
 
+/* Genauere Bewertung für „stark“: echte Trefferchancen (von 36 Würfen) statt grober Schätzung,
+   Wert eines getroffenen Steins nach zurückgelegtem Weg, reines Wettrennen ohne Kontakt */
+const SHOTS = [0,11,12,14,15,15,17,6,6,5,3,2,3,0,0,1,1,0,1,0,1,0,0,0,1];
+function hasContact(state){
+  let wBack = 0, bBack = 25;
+  for (let p=1;p<=24;p++){ const c=state.board[p]; if (!c.count) continue;
+    if (c.owner==='white') wBack = Math.max(wBack, p); else bBack = Math.min(bBack, p); }
+  if (state.bar.white) wBack = 25; if (state.bar.black) bBack = 0;
+  return wBack > bBack;
+}
+function evaluateStrong(state, player){
+  const opp = opponentOf(player);
+  if (state.off[player]===15) return 1e6;
+  if (state.off[opp]===15) return -1e6;
+  let score = (pipCount(state,opp) - pipCount(state,player)) * 1.0;
+  score += (state.off[player] - state.off[opp]) * 6;
+  if (!hasContact(state)){
+    /* Wettrennen: Lücken im Heimfeld und verschwendete Steine kosten etwas */
+    return score*1.5;
+  }
+  score += (state.bar[opp] - state.bar[player]) * 14;
+  for (const [me, them, sign] of [[player, opp, 1],[opp, player, -1]]){
+    let run=0, best=0, home=0;
+    for (let d=1; d<=24; d++){
+      const p = pointFromDistance(me, d); const c = state.board[p];
+      if (c.owner===me && c.count>=2){ run++; best=Math.max(best,run); if (d<=6) home++; if (d>=18) score += sign*2; }
+      else run=0;
+      if (c.owner===me && c.count===1){
+        let shots = 0;
+        for (let q=1;q<=24;q++){ const o=state.board[q]; if (o.owner!==them || !o.count) continue;
+          const gap = distance(them, q) - distance(them, p);
+          if (gap>0 && gap<=24) shots = Math.max(shots, SHOTS[gap]); }
+        if (state.bar[them]>0 && distance(me,p) >= 19) shots = Math.max(shots, 11);
+        const lost = 25 - d; /* zurückgelegter Weg geht verloren */
+        score -= sign * (shots/36) * (lost + 8);
+      }
+    }
+    score += sign * (home*home*1.5 + best*best*2.5);
+    if (state.bar[them] > 0) score += sign * home*home*2;
+  }
+  return score;
+}
+
+/* ============================================================
+   SPIELSTÄRKEN DER KI
+   leicht: oft zufällige, sonst nur ordentliche Züge
+   mittel: meist der beste Zug nach der Stellungsbewertung, ab und zu ein schwächerer
+   stark:  genauere Bewertung (echte Trefferchancen), schaut zusätzlich auf alle
+           21 möglichen Antwort-Würfe des Gegners und nimmt den besten Durchschnitt
+   ============================================================ */
+const AI_LEVELS = ['leicht','mittel','stark'];
+
+function stateKey(s){
+  let k = s.bar.white+','+s.bar.black+','+s.off.white+','+s.off.black+'|';
+  for (let p=1;p<=24;p++){ const c=s.board[p]; k += c.count ? (c.owner==='white'?'w':'b')+c.count+',' : '0,'; }
+  return k;
+}
+function bestTurnsByEvaluation(turns, player, evalFn){
+  evalFn = evalFn || evaluate;
+  const seen = new Map();
+  for (const t of turns){
+    const key = stateKey(t.finalState);
+    if (!seen.has(key)) seen.set(key, {turn:t, score:evalFn(t.finalState, player)});
+  }
+  return [...seen.values()].sort((a,b)=>b.score-a.score);
+}
+function freshTurnState(s){ const c = cloneState(s); c.frozen = {white:{},black:{}}; return c; }
+function expectedAfterReply(state, player, evalFn){
+  if (state.off[player] === 15) return 1e6;
+  const opp = opponentOf(player);
+  let total = 0, weight = 0;
+  for (let a=1;a<=6;a++) for (let b=a;b<=6;b++){
+    const w = a===b ? 1 : 2;
+    const dice = a===b ? [a,a,a,a] : [a,b];
+    const turns = enumerateTurns(freshTurnState(state), opp, dice);
+    let value;
+    if (!turns.length){ value = -evalFn(state, opp); }
+    else {
+      const maxUsed = Math.max(...turns.map(t=>t.diceUsedCount));
+      let bestOppScore = -Infinity;
+      for (const t of turns){
+        if (t.diceUsedCount !== maxUsed) continue;
+        const sc = t.finalState.off[opp]===15 ? 1e6 : evalFn(t.finalState, opp);
+        if (sc > bestOppScore) bestOppScore = sc;
+      }
+      value = -bestOppScore; /* aus Sicht des Gegners bewertet, daher negiert */
+    }
+    total += w*value; weight += w;
+  }
+  return total/weight;
+}
+function chooseAiTurn(state, player, dice, level, rng){
+  rng = rng || Math.random;
+  const turns = enumerateTurns(state, player, dice);
+  if (!turns.length) return null;
+  const maxUsed = Math.max(...turns.map(t=>t.diceUsedCount));
+  const ranked = bestTurnsByEvaluation(turns.filter(t=>t.diceUsedCount===maxUsed), player);
+  if (level === 'leicht'){
+    if (rng() < 0.4) return ranked[Math.floor(rng()*ranked.length)].turn;
+    const top = Math.max(1, Math.ceil(ranked.length*0.4));
+    return ranked[Math.floor(rng()*top)].turn;
+  }
+  if (level === 'stark'){
+    const rankedS = bestTurnsByEvaluation(turns.filter(t=>t.diceUsedCount===maxUsed), player, evaluateStrong);
+    const finishing = ranked.find(r => r.turn.finalState.off[player] === 15);
+    if (finishing) return finishing.turn;
+    const shortlist = rankedS.slice(0, 8);
+    let best = shortlist[0], bestVal = -Infinity;
+    for (const r of shortlist){
+      const v = expectedAfterReply(r.turn.finalState, player, evaluateStrong);
+      if (v > bestVal){ bestVal = v; best = r; }
+    }
+    return best.turn;
+  }
+  /* mittel: meist der beste Zug, manchmal der zweit- oder drittbeste */
+  const r = rng();
+  if (r < 0.15 && ranked.length > 2) return ranked[2].turn;
+  if (r < 0.35 && ranked.length > 1) return ranked[1].turn;
+  return ranked[0].turn;
+}
+
 /* Für Tests unter Node */
-if (typeof module !== 'undefined') module.exports = { createInitialState, cloneState, legalMovesForDie, applyMove, enumerateTurns, computeLegalNextMoves, pipCount, evaluate, isAllHome, distance, pointFromDistance, opponentOf };
+if (typeof module !== 'undefined') module.exports = { createInitialState, cloneState, legalMovesForDie, applyMove, enumerateTurns, computeLegalNextMoves, pipCount, evaluate, isAllHome, distance, pointFromDistance, opponentOf, chooseAiTurn, AI_LEVELS, evaluateStrong };

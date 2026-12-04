@@ -13,6 +13,23 @@ try { const s = JSON.parse(localStorage.getItem('tavla.scores')||'null'); if (s 
 function saveScores(){ try { localStorage.setItem('tavla.scores', JSON.stringify(scores)); } catch(e){} }
 let undoStack = [];
 
+/* Spielstärke des Computers (leicht / mittel / stark), bleibt gespeichert */
+let aiLevel = 'stark';
+try { const l = localStorage.getItem('tavla.level'); if (AI_LEVELS.includes(l)) aiLevel = l; } catch(e){}
+function renderLevel(){
+  document.querySelectorAll('#levelSelect button').forEach(b => {
+    const on = b.dataset.level === aiLevel;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
+}
+document.querySelectorAll('#levelSelect button').forEach(b => b.addEventListener('click', () => {
+  aiLevel = b.dataset.level;
+  try { localStorage.setItem('tavla.level', aiLevel); } catch(e){}
+  renderLevel();
+  log('Spielstärke: ' + b.textContent);
+}));
+renderLevel();
+
 const TOP_LEFT = [13,14,15,16,17,18];
 const TOP_RIGHT = [19,20,21,22,23,24];
 const BOTTOM_LEFT = [12,11,10,9,8,7];
@@ -232,18 +249,18 @@ function aiPlayTurn(){
   const dice = d1===d2 ? [d1,d1,d1,d1] : [d1,d2];
   log('Computer würfelt ' + d1 + '-' + d2 + (d1===d2 ? ' (Doppel!)' : '') + (d1===6 && d2===6 ? ' – Hodri Meydan!' : ''));
   renderDice();
-  const turns = enumerateTurns(state, 'black', dice);
-  const maxUsed = turns.length ? Math.max(...turns.map(t=>t.diceUsedCount)) : 0;
-  if (maxUsed === 0){
-    log('Computer kann nicht ziehen.');
-    setTimeout(startHumanTurn, 600);
-    return;
-  }
-  const candidates = turns.filter(t=>t.diceUsedCount===maxUsed);
-  let best=null, bestScore=-Infinity;
-  for (const t of candidates){ const s = evaluate(t.finalState,'black'); if (s>bestScore){ bestScore=s; best=t; } }
-  setStatus('Der Computer zieht …');
-  animateAiSequence(best.movesSeq, 0);
+  setStatus('Der Computer denkt nach …');
+  setTimeout(() => {
+    if (gameOver) return;
+    const best = chooseAiTurn(state, 'black', dice, aiLevel);
+    if (!best){
+      log('Computer kann nicht ziehen.');
+      setTimeout(startHumanTurn, 600);
+      return;
+    }
+    setStatus('Der Computer zieht …');
+    animateAiSequence(best.movesSeq, 0);
+  }, 30);
 }
 function animateAiSequence(seq, i){
   if (i >= seq.length){
