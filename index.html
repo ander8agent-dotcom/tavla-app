@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Tavla</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Tavla (türkisches Backgammon) gegen den Computer">
+<meta name="theme-color" content="#0a1729">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tavla">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <div class="table-wrap">
+    <div class="panel panel-score" style="width:168px;">
+      <h3>Spielstand</h3>
+      <div class="score-row"><span>Du (hell)</span><b id="scoreWhite">0</b></div>
+      <div class="score-row"><span>Computer (dunkel)</span><b id="scoreBlack">0</b></div>
+      <button id="resetScore">Spielstand zurücksetzen</button>
+      <h3 style="margin-top:14px;">Verlauf</h3>
+      <div id="log"></div>
+    </div>
+
+    <div class="board-frame">
+      <div class="kilim-strip"></div>
+      <div class="board-surface" id="boardSurface">
+        <div class="bar" id="bar">
+          <div class="bar-zone" id="barBlack"></div>
+          <div style="width:70%;height:1px;background:var(--brass-dark);"></div>
+          <div class="bar-zone" id="barWhite"></div>
+        </div>
+      </div>
+      <div class="kilim-strip bottom"></div>
+    </div>
+
+    <div class="panel panel-dice" style="width:168px;">
+      <h3>Würfel</h3>
+      <div class="dice-area" id="diceArea">
+        <div class="die" id="die1"></div>
+        <div class="die" id="die2"></div>
+      </div>
+      <div class="double-tag" id="doubleTag"></div>
+      <button class="main-btn" id="rollBtn">Würfeln</button>
+      <button class="secondary-btn" id="undoBtn" disabled>Zug zurücknehmen</button>
+      <button class="secondary-btn" id="newGameBtn">Neues Spiel</button>
+      <div id="status">Willkommen! Tippe auf die Würfel, um zu starten.</div>
+
+      <h3 style="margin-top:14px;">Ausgespielt</h3>
+      <div class="off-tray" id="offBlackTray"><span class="label">Computer</span><div class="stack" id="offBlackStack"></div></div>
+      <div class="off-tray" id="offWhiteTray"><span class="label">Du</span><div class="stack" id="offWhiteStack"></div></div>
+    </div>
+  </div>
+
+  <footer>Tavla (türkische Regeln) · Eröffnungswurf mit einem Würfel · kein Hit-and-Run im Heimfeld · Abtragen ist Pflicht · Mars (Gammon) = 2 Punkte, kein Backgammon, kein Doppelwürfel</footer>
+</div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-box">
+    <h2 id="winTitle">Sieg!</h2>
+    <p id="winText"></p>
+    <button class="main-btn" id="winNewGame">Neues Spiel</button>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
