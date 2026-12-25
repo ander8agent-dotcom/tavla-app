@@ -112,3 +112,16 @@ test('Stark spielt den Siegzug, wenn er möglich ist', () => {
   const t = E.chooseAiTurn(s, 'black', [1,2], 'stark');
   assert.strictEqual(t.finalState.off.black, 15);
 });
+
+test('Erzwungener Zug läuft automatisch, aber nie beim Herauswürfeln', () => {
+  const s = emptyState();
+  s.board[2] = {owner:'white', count:14};
+  s.board[10] = {owner:'white', count:1};
+  const move = {from:10, to:7, die:3};
+  assert.strictEqual(E.autoMove(s, 'white', [move]), move);
+  assert.strictEqual(E.autoMove(s, 'white', [move, {from:10, to:8, die:2}]), null);
+  s.board[10] = {owner:null, count:0}; s.board[4] = {owner:'white', count:1};
+  const { options } = E.computeLegalNextMoves(s, 'white', [6]);
+  assert.strictEqual(options.length, 1);
+  assert.strictEqual(E.autoMove(s, 'white', options), null);
+});

@@ -125,6 +125,11 @@ function computeLegalNextMoves(state, player, diceRemaining){
   }
   return { maxUsed, options };
 }
+/* Zug, den die App für den Menschen selbst ausführt, sonst null.
+   Andreas 25.12.: Beim Herauswürfeln (alle Steine im Heimfeld) nie automatisch ziehen. */
+function autoMove(state, player, options){
+  return options.length === 1 && !isAllHome(state, player) ? options[0] : null;
+}
 function pipCount(state, player){
   let total = state.bar[player]*25;
   for (let p=1;p<=24;p++){ const c=state.board[p]; if (c.owner===player) total += c.count*distance(player,p); }
@@ -294,4 +299,4 @@ function chooseAiTurn(state, player, dice, level, rng){
 }
 
 /* Für Tests unter Node */
-if (typeof module !== 'undefined') module.exports = { createInitialState, cloneState, legalMovesForDie, applyMove, enumerateTurns, computeLegalNextMoves, pipCount, evaluate, isAllHome, distance, pointFromDistance, opponentOf, chooseAiTurn, AI_LEVELS, evaluateStrong };
+if (typeof module !== 'undefined') module.exports = { createInitialState, cloneState, legalMovesForDie, applyMove, enumerateTurns, computeLegalNextMoves, autoMove, pipCount, evaluate, isAllHome, distance, pointFromDistance, opponentOf, chooseAiTurn, AI_LEVELS, evaluateStrong };

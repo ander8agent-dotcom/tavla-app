@@ -576,3 +576,6 @@ body{
   .panel button.secondary-btn{ font-size:10.5px; padding:4px 2px; }
   .double-tag{ font-size:10.5px; }
 }
+
+/* Andreas 25.12.: gewählter Stein deutlich markiert (oberster Stein des Stapels) */
+#boardSurface .point.selected .checker:last-child{ box-shadow:0 0 0 3px var(--ctrl-orange), 0 0 12px 4px rgba(232,130,30,.85); }
