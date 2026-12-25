@@ -184,23 +184,36 @@ function evaluateHumanOptions(){
   currentOptions = options;
   const froms = [...new Set(options.map(o=>o.from))];
   selectedFrom = froms.length === 1 ? froms[0] : null;
-  if (options.length === 1){
+  const forced = autoMove(state, 'white', options);
+  if (forced){
     setStatus('Erzwungener Zug …');
     renderAll();
-    setTimeout(() => applyHumanMove(options[0]), 450);
+    setTimeout(() => applyHumanMove(forced), 450);
     return;
   }
-  setStatus(selectedFrom!=null ? 'Wähle das Ziel für deinen Stein.' : 'Wähle einen Stein zum Ziehen.');
+  promptForMove();
   renderAll();
+}
+function promptForMove(){
+  setStatus(selectedFrom==null ? 'Wähle einen Stein zum Ziehen.'
+    : homeTapMove(selectedFrom) ? 'Tippe auf den markierten Stein.' : 'Wähle das Ziel für deinen Stein.');
+}
+/* Herauswürfeln: Hat der gewählte Stein nur ein Ziel, genügt ein Tipp auf ihn selbst. */
+function homeTapMove(p){
+  if (!isAllHome(state, 'white')) return null;
+  const moves = currentOptions.filter(o=>o.from===p);
+  return moves.length && moves.every(m=>m.to===moves[0].to) ? moves[0] : null;
 }
 function handlePointClick(p){
   if (gameOver || turn!=='white' || currentOptions.length===0) return;
   if (selectedFrom != null){
     const opt = currentOptions.find(o=>o.from===selectedFrom && o.to===p);
     if (opt){ applyHumanMove(opt); return; }
+    const tap = p===selectedFrom && homeTapMove(p);
+    if (tap){ applyHumanMove(tap); return; }
   }
   const isValidFrom = currentOptions.some(o=>o.from===p);
-  if (isValidFrom){ selectedFrom = p; renderAll(); }
+  if (isValidFrom){ selectedFrom = p; promptForMove(); renderAll(); }
 }
 function applyHumanMove(move){
   undoStack.push({ state: cloneState(state), diceRemaining: diceRemaining.slice() });

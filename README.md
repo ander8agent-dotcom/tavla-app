@@ -14,6 +14,7 @@ Entstanden aus Andreas' Claude-Artefakt „Tavla – Backgammon gegen den Comput
 
 - Auf die Würfel tippen oder klicken, um zu würfeln.
 - Stein antippen, dann das Ziel. Abtragen auch direkt ins Ablagefach rechts.
+- Erzwungene Züge spielt die App selbst, außer beim Herauswürfeln: Dort ist der Stein markiert und du tippst ihn selbst an.
 - Der Spielstand bleibt auf dem Gerät gespeichert.
 
 ## Installieren
